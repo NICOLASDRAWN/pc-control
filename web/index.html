@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <title>PC-CONTROL // Tactical Deck</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">PC-CONTROL</span>
+        <span class="brand-tag">v0.1.0 // DAY 01</span>
+      </div>
+      <div class="status-pill" id="connPill">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">VERIFICANDO</span>
+      </div>
+    </header>
+
+    <!-- PIN Authentication Gate -->
+    <section class="auth-panel" id="authView">
+      <div class="auth-kicker">SESIÓN PRIVADA // HMAC-SHA256</div>
+      <h1 class="auth-title">Desbloquea el mando remoto.</h1>
+      <p class="auth-sub">Ingresa tu PIN local para controlar y bloquear tu computador desde este dispositivo sobre tu red privada.</p>
+      <form id="loginForm" class="pin-row" autocomplete="off">
+        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" minlength="4" maxlength="16" placeholder="PIN" required />
+        <button id="loginBtn" type="submit" class="btn btn-primary" data-label="ENTRAR">ENTRAR</button>
+      </form>
+      <div id="authFeedback" class="feedback" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Main Tactical Deck -->
+    <section class="bento hidden" id="deckView">
+      <!-- Primary Lock Card (7 cols) -->
+      <article class="card card-hero">
+        <div class="card-head">
+          <span class="card-label">01 // SEGURIDAD INMEDIATA</span>
+          <span class="card-label" id="hostBadge">HOST —</span>
+        </div>
+        <h1 class="hero-heading">Bloqueo táctico del equipo.</h1>
+        <p class="hero-meta" id="heroFeedback">Listo para ejecutar comandos verificados en Windows.</p>
+
+        <button id="btnLock" class="btn btn-lock" data-action="lock" data-label="BLOQUEAR COMPUTADOR AHORA">
+          BLOQUEAR COMPUTADOR AHORA
+        </button>
+
+        <div class="action-row">
+          <button id="btnDisplayOff" class="btn" data-action="display-off" data-label="APAGAR PANTALLA">
+            APAGAR PANTALLA
+          </button>
+          <button id="btnRefresh" class="btn" data-action="refresh" data-label="ACTUALIZAR ESTADO">
+            ACTUALIZAR ESTADO
+          </button>
+        </div>
+      </article>
+
+      <!-- Live Telemetry Card (5 cols) -->
+      <article class="card">
+        <div class="card-head">
+          <span class="card-label">02 // TELEMETRÍA EN VIVO</span>
+          <span class="card-label" id="uptimeLabel">UPTIME —</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="stat-k">RAM USADA</div>
+            <div class="stat-v" id="ramValue">—</div>
+            <div class="bar-track"><div class="bar-fill" id="ramBar"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">CPU CORES</div>
+            <div class="stat-v" id="cpuValue">—</div>
+          </div>
+        </div>
+        <div>
+          <div class="card-label" style="margin-bottom:8px;">CONTROL MULTIMEDIA</div>
+          <div class="media-grid">
+            <button class="btn" data-media="mute" data-label="SILENCIAR">SILENCIAR</button>
+            <button class="btn" data-media="play_pause" data-label="PLAY / PAUSA">PLAY / PAUSA</button>
+            <button class="btn" data-media="vol_down" data-label="VOL -">VOL -</button>
+            <button class="btn" data-media="vol_up" data-label="VOL +">VOL +</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Open Windows Inspector (7 cols) -->
+      <article class="card">
+        <div class="card-head">
+          <span class="card-label">03 // VENTANAS ABIERTAS</span>
+          <button id="btnWindows" class="btn" style="padding:6px 10px;font-size:11px;" data-label="ESCANEAR">ESCANEAR</button>
+        </div>
+        <ul class="list" id="windowsList">
+          <li class="list-item"><span>Pulsa ESCANEAR para ver ventanas activas</span><span>—</span></li>
+        </ul>
+      </article>
+
+      <!-- Audit Trail (5 cols) -->
+      <article class="card">
+        <div class="card-head">
+          <span class="card-label">04 // BITÁCORA DE AUDITORÍA</span>
+          <span class="card-label" id="auditCount">0 EVENTOS</span>
+        </div>
+        <ul class="list" id="auditList">
+          <li class="list-item"><span>Sin eventos aún</span><span>—</span></li>
+        </ul>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>NICOLASDRAWN // PC-CONTROL</span>
+      <button id="logoutBtn" class="link-btn hidden">CERRAR SESIÓN</button>
+    </footer>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

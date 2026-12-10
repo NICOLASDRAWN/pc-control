@@ -1,0 +1,132 @@
+import os from 'node:os';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
+const MEDIA_VK = Object.freeze({
+  mute: 0xAD,
+  vol_down: 0xAE,
+  vol_up: 0xAF,
+  play_pause: 0xB3,
+  next: 0xB0,
+  prev: 0xB1,
+});
+
+export class SystemActions {
+  constructor({ dryRun = false, auditFile = null } = {}) {
+    this.dryRun = Boolean(dryRun);
+    this.auditFile = auditFile;
+    this.recentAudit = [];
+  }
+
+  recordAudit(entry) {
+    const record = {
+      ts: new Date().toISOString(),
+      ...entry,
+    };
+    this.recentAudit.unshift(record);
+    if (this.recentAudit.length > 50) {
+      this.recentAudit.length = 50;
+    }
+    if (this.auditFile) {
+      try {
+        fs.mkdirSync(path.dirname(this.auditFile), { recursive: true });
+        fs.appendFileSync(this.auditFile, `${JSON.stringify(record)}\n`, 'utf8');
+      } catch {
+        // Non-fatal: keep in-memory audit available
+      }
+    }
+    return record;
+  }
+
+  getAuditLog(limit = 20) {
+    return this.recentAudit.slice(0, Math.min(limit, 50));
+  }
+
+  getTelemetry() {
+    const totalMem = os.totalmem();
+    const freeMem = os.freemem();
+    const usedMem = totalMem - freeMem;
+    const cpus = os.cpus();
+
+    return {
+      hostname: os.hostname(),
+      platform: os.platform(),
+      release: os.release(),
+      arch: os.arch(),
+      uptimeSeconds: Math.floor(os.uptime()),
+      cpuModel: cpus[0]?.model || 'Unknown CPU',
+      cpuCores: cpus.length,
+      memory: {
+        totalGb: Number((totalMem / 1024 ** 3).toFixed(2)),
+        usedGb: Number((usedMem / 1024 ** 3).toFixed(2)),
+        freeGb: Number((freeMem / 1024 ** 3).toFixed(2)),
+        usedPercent: Number(((usedMem / totalMem) * 100).toFixed(1)),
+      },
+      dryRun: this.dryRun,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  async lockWorkstation(meta = {}) {
+    if (this.dryRun || process.platform !== 'win32') {
+      const note = this.dryRun ? 'dry-run simulated lock' : 'non-windows platform simulated lock';
+      this.recordAudit({ action: 'lock', status: 'ok', detail: note, ...meta });
+      return { ok: true, simulated: true, message: 'Bloqueo verificado (modo simulación).' };
+    }
+
+    await execFileAsync('rundll32.exe', ['user32.dll,LockWorkStation'], { timeout: 5000 });
+    this.recordAudit({ action: 'lock', status: 'ok', detail: 'LockWorkStation invoked', ...meta });
+    return { ok: true, simulated: false, message: 'Sesión de Windows bloqueada instantáneamente.' };
+  }
+
+  async displayOff(meta = {}) {
+    if (this.dryRun || process.platform !== 'win32') {
+      this.recordAudit({ action: 'display_off', status: 'ok', detail: 'simulated', ...meta });
+      return { ok: true, simulated: true, message: 'Apagado de pantalla simulado.' };
+    }
+
+    const ps = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class Pwr { [DllImport("user32.dll")] public static extern int SendMessage(int hWnd, int hMsg, int wParam, int lParam); }'; [Pwr]::SendMessage(-1, 0x0112, 0xF170, 2) | Out-Null`;
+    await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 6000 });
+    this.recordAudit({ action: 'display_off', status: 'ok', detail: 'SC_MONITORPOWER=2', ...meta });
+    return { ok: true, simulated: false, message: 'Pantalla apagada en ahorro de energía.' };
+  }
+
+  async sendMediaKey(command, meta = {}) {
+    const vk = MEDIA_VK[command];
+    if (!vk) {
+      return { ok: false, status: 400, error: `Comando multimedia no permitido: ${command}` };
+    }
+
+    if (this.dryRun || process.platform !== 'win32') {
+      this.recordAudit({ action: `media:${command}`, status: 'ok', detail: 'simulated', ...meta });
+      return { ok: true, simulated: true, command, message: `Tecla multimedia '${command}' simulada.` };
+    }
+
+    const ps = `Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class Kbd { [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, int dwExtraInfo); }'; [Kbd]::keybd_event(${vk}, 0, 0, 0); [Kbd]::keybd_event(${vk}, 0, 2, 0)`;
+    await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 5000 });
+    this.recordAudit({ action: `media:${command}`, status: 'ok', detail: `vk=0x${vk.toString(16)}`, ...meta });
+    return { ok: true, simulated: false, command, message: `Comando '${command}' ejecutado.` };
+  }
+
+  async listWindows(meta = {}) {
+    if (this.dryRun || process.platform !== 'win32') {
+      const sample = [
+        { pid: 1001, process: 'Code', title: 'pc-control — Visual Studio Code' },
+        { pid: 1002, process: 'chrome', title: 'GitHub — NICOLASDRAWN/pc-control' },
+      ];
+      this.recordAudit({ action: 'windows_list', status: 'ok', detail: 'simulated', ...meta });
+      return { ok: true, simulated: true, windows: sample };
+    }
+
+    const ps = `Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | Select-Object @{n='pid';e={$_.Id}},@{n='process';e={$_.ProcessName}},@{n='title';e={$_.MainWindowTitle}} | ConvertTo-Json -Compress`;
+    const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 6000 });
+    const parsed = stdout.trim() ? JSON.parse(stdout) : [];
+    const windows = Array.isArray(parsed) ? parsed : [parsed];
+    this.recordAudit({ action: 'windows_list', status: 'ok', detail: `count=${windows.length}`, ...meta });
+    return { ok: true, simulated: false, windows };
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "pc-control",
+  "version": "0.1.0",
+  "description": "Mobile-first remote control & instant workstation lock deck over Tailscale/LAN, built daily in public.",
+  "type": "module",
+  "main": "agent/server.mjs",
+  "scripts": {
+    "start": "node agent/server.mjs",
+    "dev": "node --watch agent/server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "ship": "node scripts/daily-ship.mjs"
+  },
+  "keywords": [
+    "remote-control",
+    "windows",
+    "pwa",
+    "tailscale",
+    "security",
+    "workstation-lock",
+    "nodejs"
+  ],
+  "author": "Nicolás Monroy (NICOLASDRAWN)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

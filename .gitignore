@@ -1,0 +1,17 @@
+# Secrets & local runtime config (NEVER commit)
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Runtime logs & backups
+logs/
+*.log
+*.bak
+*.bak.*
+
+# Dependencies & OS artifacts
+node_modules/
+.DS_Store
+Thumbs.db
