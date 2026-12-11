@@ -86,6 +86,13 @@ describe('PC-Control Security & Core API', () => {
       body: JSON.stringify({ command: 'rm_rf' }),
     });
     assert.equal(badMedia.status, 400);
+
+    const pairingUnauth = await fetch(`${baseUrl}/api/pairing`);
+    assert.equal(pairingUnauth.status, 401);
+
+    const pairing = await fetch(`${baseUrl}/api/pairing`, { headers }).then((r) => r.json());
+    assert.equal(pairing.ok, true);
+    assert.match(pairing.qrSvg, /^<svg /);
   });
 
   it('locks out brute-force PIN attempts after 5 failures (HTTP 429)', async () => {

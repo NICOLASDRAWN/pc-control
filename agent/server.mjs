@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AuthManager } from './auth.mjs';
 import { SystemActions } from './actions.mjs';
+import { buildPairingInfo, encodeQrMatrix, formatPairingBanner, renderQrSvg } from './pairing.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -153,6 +154,15 @@ export function createPcControlServer(options = {}) {
           return sendJson(res, 200, { ok: true, entries: actions.getAuditLog(20) });
         }
 
+        if (req.method === 'GET' && url.pathname === '/api/pairing') {
+          const info = buildPairingInfo({
+            host: options.host || process.env.PC_CONTROL_HOST || 'auto',
+            port: options.port || process.env.PC_CONTROL_PORT || 4789,
+          });
+          const qrSvg = renderQrSvg(encodeQrMatrix(info.url));
+          return sendJson(res, 200, { ok: true, pairing: info, qrSvg });
+        }
+
         if (req.method === 'GET' && url.pathname === '/api/actions/windows') {
           const result = await actions.listWindows({ ip: clientIp });
           return sendJson(res, 200, result);
@@ -194,11 +204,16 @@ export function createPcControlServer(options = {}) {
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isDirectRun) {
   loadEnvFile();
-  const host = process.env.PC_CONTROL_HOST || '127.0.0.1';
+  const configuredHost = process.env.PC_CONTROL_HOST || 'auto';
   const port = Number(process.env.PC_CONTROL_PORT || 4789);
-  const { server } = createPcControlServer();
-  server.listen(port, host, () => {
-    console.log(`[PC-CONTROL] Agente activo en http://${host}:${port}`);
+  const pairing = buildPairingInfo({ host: configuredHost, port });
+  const bindHost = configuredHost === 'auto' ? pairing.host : configuredHost;
+  const { server } = createPcControlServer({ host: bindHost, port });
+  server.listen(port, bindHost, () => {
+    console.log(`[PC-CONTROL] Agente activo en http://${bindHost}:${port} (${pairing.mode})`);
     console.log(`[PC-CONTROL] Modo simulación: ${process.env.PC_CONTROL_DRY_RUN === '1' ? 'ON' : 'OFF'}`);
+    if (process.env.PC_CONTROL_NO_QR !== '1') {
+      console.log(formatPairingBanner({ host: bindHost, port }).banner);
+    }
   });
 }

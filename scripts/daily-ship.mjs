@@ -73,8 +73,12 @@ function main() {
     process.exit(1);
   }
 
-  console.log('[1/4] Ejecutando suite de pruebas de seguridad (npm test)...');
-  execFileSync(process.execPath, ['--test', 'tests/security.test.mjs'], {
+  console.log('[1/4] Ejecutando suite de pruebas de seguridad y módulos (npm test)...');
+  const testFiles = fs
+    .readdirSync(path.join(ROOT, 'tests'))
+    .filter((f) => f.endsWith('.test.mjs'))
+    .map((f) => path.join('tests', f));
+  execFileSync(process.execPath, ['--test', ...testFiles], {
     cwd: ROOT,
     stdio: 'inherit',
     env: { ...process.env, PC_CONTROL_DRY_RUN: '1' },

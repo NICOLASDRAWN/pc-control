@@ -22,7 +22,9 @@ Construido día a día en público por **Nicolás Monroy (`NICOLASDRAWN`)**.
    └── Append-Only Audit Trail (logs/audit.jsonl — local, gitignored)
 ```
 
-## Características — Día 1 (v0.1.0)
+## Características — Día 2 (v0.2.0)
+- **Emparejamiento rápido por Código QR en consola (`npm run pair`)**: encoder ISO/IEC 18004 zero-dependency + autodetección de IP privada Tailscale (RFC 6598 CGNAT) o LAN, sin incluir jamás tu PIN ni tokens en el QR o los logs.
+- **Endpoint autenticado `GET /api/pairing`** con QR SVG limpio para compartir el acceso dentro de tu red privada.
 - **Bloqueo instantáneo remoto (`LockWorkStation`)** con prevención de doble toque y ciclo de estado de 4 fases (`idle` → `loading` → `success` → `error`).
 - **Autenticación por PIN + Token HMAC-SHA256** con comparación en tiempo constante y protección anti fuerza bruta (`429 Too Many Requests`).
 - **PWA Móvil táctica** instalable en Android/iOS con diseño industrial de alto contraste y telemetría en vivo.
