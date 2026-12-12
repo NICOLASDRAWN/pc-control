@@ -1,6 +1,6 @@
 {
   "name": "pc-control",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Mobile-first remote control & instant workstation lock deck over Tailscale/LAN, built daily in public.",
   "type": "module",
   "main": "agent/server.mjs",

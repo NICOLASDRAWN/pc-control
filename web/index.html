@@ -14,7 +14,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark">PC-CONTROL</span>
-        <span class="brand-tag">v0.1.0 // DAY 01</span>
+        <span class="brand-tag">v0.3.0 // DAY 03</span>
       </div>
       <div class="status-pill" id="connPill">
         <span class="dot" id="connDot"></span>
@@ -107,6 +107,30 @@
         <ul class="list" id="auditList">
           <li class="list-item"><span>Sin eventos aún</span><span>—</span></li>
         </ul>
+      </article>
+
+      <!-- Bidirectional Clipboard (Full-Width Industrial Card) -->
+      <article class="card span-wide">
+        <div class="card-head">
+          <span class="card-label">05 // PORTAPAPELES BIDIRECCIONAL</span>
+          <span class="card-label" id="clipBytes">0 / 16384 B</span>
+        </div>
+        <textarea
+          id="clipInput"
+          class="clip-area"
+          rows="3"
+          maxlength="16384"
+          placeholder="Pega un enlace, código o nota para enviarlo al portapapeles del PC, o pulsa LEER DEL PC..."
+        ></textarea>
+        <div class="clip-actions">
+          <button id="btnClipPush" class="btn btn-primary" data-label="ENVIAR AL PC">ENVIAR AL PC</button>
+          <button id="btnClipPull" class="btn" data-label="LEER DEL PC">LEER DEL PC</button>
+          <button id="btnClipClear" class="btn" data-label="LIMPIAR PC">LIMPIAR PC</button>
+        </div>
+        <div class="clip-foot">
+          <span id="clipFeedback" class="feedback" role="status" aria-live="polite" style="margin-top:0;"></span>
+          <a id="clipUrlLink" class="clip-url hidden" href="#" target="_blank" rel="noopener noreferrer">ABRIR ENLACE ↗</a>
+        </div>
       </article>
     </section>
 

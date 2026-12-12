@@ -377,6 +377,62 @@ body {
 
 .hidden { display: none !important; }
 
+/* Bidirectional Clipboard */
+.clip-area {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px;
+  border-radius: 2px;
+  resize: vertical;
+  outline: none;
+}
+
+.clip-area:focus {
+  border-color: var(--accent);
+}
+
+.clip-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  .clip-actions {
+    grid-template-columns: 2fr 1.5fr 1fr;
+  }
+}
+
+.clip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.clip-url {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ok);
+  border: 1px solid var(--ok);
+  padding: 5px 10px;
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.clip-url:hover {
+  background: var(--ok);
+  color: var(--bg);
+}
+
 .footer {
   border-top: 1px solid var(--border);
   padding-top: 12px;

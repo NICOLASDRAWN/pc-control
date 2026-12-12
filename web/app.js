@@ -18,6 +18,10 @@ const el = {
   windowsList: document.getElementById('windowsList'),
   auditList: document.getElementById('auditList'),
   auditCount: document.getElementById('auditCount'),
+  clipInput: document.getElementById('clipInput'),
+  clipBytes: document.getElementById('clipBytes'),
+  clipFeedback: document.getElementById('clipFeedback'),
+  clipUrlLink: document.getElementById('clipUrlLink'),
   logoutBtn: document.getElementById('logoutBtn'),
 };
 
@@ -230,6 +234,85 @@ document.getElementById('btnWindows').addEventListener('click', async (ev) => {
 el.logoutBtn.addEventListener('click', () => {
   setToken('');
   showAuth('Sesión cerrada.');
+});
+
+// Bidirectional Clipboard handlers
+function updateClipCounter() {
+  if (!el.clipInput || !el.clipBytes) return;
+  const bytes = new TextEncoder().encode(el.clipInput.value).length;
+  el.clipBytes.textContent = `${bytes} / 16384 B`;
+}
+
+function setClipUrl(url) {
+  if (!el.clipUrlLink) return;
+  if (url && (url.startsWith('https://') || url.startsWith('http://'))) {
+    el.clipUrlLink.href = url;
+    el.clipUrlLink.classList.remove('hidden');
+  } else {
+    el.clipUrlLink.href = '#';
+    el.clipUrlLink.classList.add('hidden');
+  }
+}
+
+el.clipInput?.addEventListener('input', updateClipCounter);
+
+document.getElementById('btnClipPush')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  const text = el.clipInput.value;
+  el.clipFeedback.textContent = '';
+  try {
+    const res = await runButtonAction(btn, () => api('/api/clipboard', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }), 'ENVIADO');
+    el.clipFeedback.textContent = res.message;
+    el.clipFeedback.className = 'feedback ok';
+    setClipUrl(res.url);
+    await refreshTelemetryAndAudit();
+  } catch (err) {
+    el.clipFeedback.textContent = err.message;
+    el.clipFeedback.className = 'feedback error';
+  }
+});
+
+document.getElementById('btnClipPull')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  el.clipFeedback.textContent = '';
+  try {
+    const res = await runButtonAction(btn, () => api('/api/clipboard'), 'LEÍDO');
+    el.clipInput.value = res.text || '';
+    updateClipCounter();
+    setClipUrl(res.url);
+    let copiedMobile = false;
+    if (res.text && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(res.text).then(() => { copiedMobile = true; }).catch(() => {});
+    }
+    el.clipFeedback.textContent = res.text
+      ? `Leído del PC (${res.bytes} B)${copiedMobile ? ' y copiado en tu dispositivo.' : '.'}${res.truncated ? ' [truncado a 16 KB]' : ''}`
+      : 'El portapapeles del PC está vacío.';
+    el.clipFeedback.className = 'feedback ok';
+    await refreshTelemetryAndAudit();
+  } catch (err) {
+    el.clipFeedback.textContent = err.message;
+    el.clipFeedback.className = 'feedback error';
+  }
+});
+
+document.getElementById('btnClipClear')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  el.clipFeedback.textContent = '';
+  try {
+    const res = await runButtonAction(btn, () => api('/api/clipboard', { method: 'DELETE' }), 'VACIADO');
+    el.clipInput.value = '';
+    updateClipCounter();
+    setClipUrl(null);
+    el.clipFeedback.textContent = res.message;
+    el.clipFeedback.className = 'feedback ok';
+    await refreshTelemetryAndAudit();
+  } catch (err) {
+    el.clipFeedback.textContent = err.message;
+    el.clipFeedback.className = 'feedback error';
+  }
 });
 
 // Boot sequence

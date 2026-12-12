@@ -111,7 +111,7 @@ export function createPcControlServer(options = {}) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'pc-control-agent',
-        version: '0.1.0',
+        version: '0.3.0',
         dryRun,
         timestamp: new Date().toISOString(),
       });
@@ -182,6 +182,27 @@ export function createPcControlServer(options = {}) {
           const body = await readJsonBody(req);
           const result = await actions.sendMediaKey(body.command, { ip: clientIp });
           return sendJson(res, result.ok ? 200 : (result.status || 400), result);
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/clipboard') {
+          const result = await actions.readClipboard({ ip: clientIp });
+          return sendJson(res, 200, result);
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/clipboard') {
+          try {
+            const body = await readJsonBody(req, 32 * 1024);
+            const result = await actions.writeClipboard(body.text, { ip: clientIp });
+            return sendJson(res, result.ok ? 200 : (result.status || 400), result);
+          } catch (err) {
+            const code = err.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
+            return sendJson(res, code, { ok: false, error: 'Payload de portapapeles inválido o demasiado grande.' });
+          }
+        }
+
+        if (req.method === 'DELETE' && url.pathname === '/api/clipboard') {
+          const result = await actions.clearClipboard({ ip: clientIp });
+          return sendJson(res, 200, result);
         }
 
         return sendJson(res, 404, { ok: false, error: 'Endpoint no encontrado.' });

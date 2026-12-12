@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import {
+  clearWindowsClipboard,
+  extractSafeUrl,
+  readWindowsClipboard,
+  validateClipboardText,
+  writeWindowsClipboard,
+} from './clipboard.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -20,6 +27,7 @@ export class SystemActions {
     this.dryRun = Boolean(dryRun);
     this.auditFile = auditFile;
     this.recentAudit = [];
+    this.simulatedClipboard = '';
   }
 
   recordAudit(entry) {
@@ -128,5 +136,99 @@ export class SystemActions {
     const windows = Array.isArray(parsed) ? parsed : [parsed];
     this.recordAudit({ action: 'windows_list', status: 'ok', detail: `count=${windows.length}`, ...meta });
     return { ok: true, simulated: false, windows };
+  }
+
+  async readClipboard(meta = {}) {
+    if (this.dryRun || process.platform !== 'win32') {
+      const text = this.simulatedClipboard;
+      const bytes = Buffer.byteLength(text, 'utf8');
+      const url = extractSafeUrl(text);
+      this.recordAudit({
+        action: 'clipboard_read',
+        status: 'ok',
+        detail: `simulated bytes=${bytes}`,
+        ...meta,
+      });
+      return {
+        ok: true,
+        simulated: true,
+        text,
+        bytes,
+        truncated: false,
+        url,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    const { text, bytes, truncated } = await readWindowsClipboard();
+    const url = extractSafeUrl(text);
+    // Never log clipboard content itself to protect passwords/PII
+    this.recordAudit({
+      action: 'clipboard_read',
+      status: 'ok',
+      detail: `bytes=${bytes}${truncated ? ' truncated' : ''}`,
+      ...meta,
+    });
+    return {
+      ok: true,
+      simulated: false,
+      text,
+      bytes,
+      truncated,
+      url,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  async writeClipboard(rawText, meta = {}) {
+    const check = validateClipboardText(rawText);
+    if (!check.ok) {
+      return { ok: false, status: check.status, error: check.error };
+    }
+    const url = extractSafeUrl(check.text);
+
+    if (this.dryRun || process.platform !== 'win32') {
+      this.simulatedClipboard = check.text;
+      this.recordAudit({
+        action: 'clipboard_write',
+        status: 'ok',
+        detail: `simulated bytes=${check.bytes}${url ? ' url' : ''}`,
+        ...meta,
+      });
+      return {
+        ok: true,
+        simulated: true,
+        bytes: check.bytes,
+        url,
+        message: `Texto enviado al portapapeles del PC (${check.bytes} B, simulación).`,
+      };
+    }
+
+    await writeWindowsClipboard(check.text);
+    this.recordAudit({
+      action: 'clipboard_write',
+      status: 'ok',
+      detail: `bytes=${check.bytes}${url ? ' url' : ''}`,
+      ...meta,
+    });
+    return {
+      ok: true,
+      simulated: false,
+      bytes: check.bytes,
+      url,
+      message: `Texto copiado al portapapeles del PC (${check.bytes} B).`,
+    };
+  }
+
+  async clearClipboard(meta = {}) {
+    if (this.dryRun || process.platform !== 'win32') {
+      this.simulatedClipboard = '';
+      this.recordAudit({ action: 'clipboard_clear', status: 'ok', detail: 'simulated', ...meta });
+      return { ok: true, simulated: true, message: 'Portapapeles del PC vaciado (simulación).' };
+    }
+
+    await clearWindowsClipboard();
+    this.recordAudit({ action: 'clipboard_clear', status: 'ok', detail: 'cleared', ...meta });
+    return { ok: true, simulated: false, message: 'Portapapeles del PC vaciado.' };
   }
 }
