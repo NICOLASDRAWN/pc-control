@@ -433,6 +433,63 @@ body {
   color: var(--bg);
 }
 
+/* RAM Alert & GPU/Processes Monitor */
+.res-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-mini {
+  padding: 6px 10px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.btn-mini.active {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.alert-strip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  border-radius: 2px;
+}
+
+.alert-strip.ok {
+  border-color: rgba(204, 255, 0, 0.45);
+  color: var(--ok);
+}
+
+.alert-strip.warn {
+  border-color: var(--accent);
+  background: rgba(255, 85, 0, 0.14);
+  color: #ffb088;
+}
+
+.alert-strip.critical {
+  border-color: var(--danger);
+  background: rgba(217, 45, 32, 0.22);
+  color: #ffd0cc;
+  font-weight: 700;
+}
+
+.gpu-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .gpu-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .footer {
   border-top: 1px solid var(--border);
   padding-top: 12px;

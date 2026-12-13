@@ -111,7 +111,7 @@ export function createPcControlServer(options = {}) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'pc-control-agent',
-        version: '0.3.0',
+        version: '0.4.0',
         dryRun,
         timestamp: new Date().toISOString(),
       });
@@ -148,6 +148,13 @@ export function createPcControlServer(options = {}) {
       try {
         if (req.method === 'GET' && url.pathname === '/api/telemetry') {
           return sendJson(res, 200, { ok: true, telemetry: actions.getTelemetry() });
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/resources') {
+          const limit = url.searchParams.get('limit');
+          const sortBy = url.searchParams.get('sort') || 'memory';
+          const result = await actions.getResources({ limit, sortBy, ip: clientIp });
+          return sendJson(res, 200, result);
         }
 
         if (req.method === 'GET' && url.pathname === '/api/audit') {

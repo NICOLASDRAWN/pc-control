@@ -10,6 +10,7 @@ import {
   validateClipboardText,
   writeWindowsClipboard,
 } from './clipboard.mjs';
+import { collectResourcesSnapshot } from './resources.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -230,5 +231,21 @@ export class SystemActions {
     await clearWindowsClipboard();
     this.recordAudit({ action: 'clipboard_clear', status: 'ok', detail: 'cleared', ...meta });
     return { ok: true, simulated: false, message: 'Portapapeles del PC vaciado.' };
+  }
+
+  async getResources({ limit = 8, sortBy = 'memory', ...meta } = {}) {
+    const snapshot = await collectResourcesSnapshot({
+      dryRun: this.dryRun,
+      limit,
+      sortBy,
+    });
+    const gpuTag = snapshot.gpu.available ? `${snapshot.gpu.utilizationPercent}%` : 'none';
+    this.recordAudit({
+      action: 'resources_inspect',
+      status: 'ok',
+      detail: `top=${snapshot.processes.length} sort=${snapshot.sortBy} ram=${snapshot.memory.usedPercent}% gpu=${gpuTag}`,
+      ...meta,
+    });
+    return snapshot;
   }
 }

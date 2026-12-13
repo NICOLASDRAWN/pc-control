@@ -22,8 +22,20 @@ const el = {
   clipBytes: document.getElementById('clipBytes'),
   clipFeedback: document.getElementById('clipFeedback'),
   clipUrlLink: document.getElementById('clipUrlLink'),
+  ramAlertBanner: document.getElementById('ramAlertBanner'),
+  gpuName: document.getElementById('gpuName'),
+  gpuLoad: document.getElementById('gpuLoad'),
+  gpuLoadBar: document.getElementById('gpuLoadBar'),
+  gpuVram: document.getElementById('gpuVram'),
+  gpuVramBar: document.getElementById('gpuVramBar'),
+  gpuTempPower: document.getElementById('gpuTempPower'),
+  procList: document.getElementById('procList'),
+  btnSortRam: document.getElementById('btnSortRam'),
+  btnSortCpu: document.getElementById('btnSortCpu'),
   logoutBtn: document.getElementById('logoutBtn'),
 };
+
+let currentResourceSort = 'memory';
 
 function getToken() {
   return sessionStorage.getItem(TOKEN_KEY) || '';
@@ -120,6 +132,43 @@ async function checkHealth() {
   }
 }
 
+async function refreshResources(sortBy = currentResourceSort) {
+  const res = await api(`/api/resources?limit=8&sort=${encodeURIComponent(sortBy)}`);
+  if (el.ramAlertBanner && res.alert) {
+    el.ramAlertBanner.textContent = res.alert.message;
+    el.ramAlertBanner.className = `alert-strip ${res.alert.level || 'ok'}`;
+  }
+  if (res.gpu?.available) {
+    el.gpuName.textContent = res.gpu.name;
+    el.gpuLoad.textContent = `${res.gpu.utilizationPercent}%`;
+    el.gpuLoadBar.style.width = `${Math.min(100, res.gpu.utilizationPercent)}%`;
+    el.gpuVram.textContent = `${res.gpu.vramUsedMb} / ${res.gpu.vramTotalMb} MB`;
+    el.gpuVramBar.style.width = `${Math.min(100, res.gpu.vramUsedPercent)}%`;
+    const temp = res.gpu.temperatureC !== null ? `${res.gpu.temperatureC}°C` : '—';
+    const power = res.gpu.powerWatts !== null ? `${res.gpu.powerWatts}W` : '—';
+    el.gpuTempPower.textContent = `${temp} · ${power}`;
+  } else if (el.gpuName) {
+    el.gpuName.textContent = 'GPU NVIDIA';
+    el.gpuLoad.textContent = 'N/D';
+    el.gpuLoadBar.style.width = '0%';
+    el.gpuVram.textContent = 'Sin GPU NVIDIA';
+    el.gpuVramBar.style.width = '0%';
+    el.gpuTempPower.textContent = '—';
+  }
+  const procs = res.processes || [];
+  if (el.procList) {
+    el.procList.innerHTML = procs.length
+      ? procs
+          .map(
+            (p) =>
+              `<li class="list-item"><span>${escapeHtml(p.name)} <small style="color:var(--muted)">#${p.pid}</small></span><span>${p.memoryMb} MB · ${p.cpuSeconds}s CPU</span></li>`,
+          )
+          .join('')
+      : '<li class="list-item"><span>Sin procesos reportados</span><span>—</span></li>';
+  }
+  return res;
+}
+
 async function refreshTelemetryAndAudit() {
   const [telRes, audRes] = await Promise.all([
     api('/api/telemetry'),
@@ -162,7 +211,7 @@ el.loginForm.addEventListener('submit', async (ev) => {
       el.pinInput.value = '';
     }, 'ACCESO OK');
     showDeck();
-    await refreshTelemetryAndAudit();
+    await Promise.all([refreshTelemetryAndAudit(), refreshResources().catch(() => {})]);
   } catch (err) {
     el.authFeedback.textContent = err.message;
     el.authFeedback.className = 'feedback error';
@@ -315,12 +364,39 @@ document.getElementById('btnClipClear')?.addEventListener('click', async (ev) =>
   }
 });
 
+// Resources (Top Processes & GPU RTX) handlers
+function setResourceSort(sort) {
+  currentResourceSort = sort === 'cpu' ? 'cpu' : 'memory';
+  el.btnSortRam?.classList.toggle('active', currentResourceSort === 'memory');
+  el.btnSortCpu?.classList.toggle('active', currentResourceSort === 'cpu');
+}
+
+el.btnSortRam?.addEventListener('click', async () => {
+  setResourceSort('memory');
+  await refreshResources('memory').catch(() => {});
+});
+
+el.btnSortCpu?.addEventListener('click', async () => {
+  setResourceSort('cpu');
+  await refreshResources('cpu').catch(() => {});
+});
+
+document.getElementById('btnResources')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  try {
+    await runButtonAction(btn, () => refreshResources(currentResourceSort), 'ACTUALIZADO');
+    await refreshTelemetryAndAudit();
+  } catch (err) {
+    el.heroFeedback.textContent = err.message;
+  }
+});
+
 // Boot sequence
 await checkHealth();
 if (getToken()) {
   try {
     showDeck();
-    await refreshTelemetryAndAudit();
+    await Promise.all([refreshTelemetryAndAudit(), refreshResources().catch(() => {})]);
   } catch {
     showAuth();
   }

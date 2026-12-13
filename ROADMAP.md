@@ -6,7 +6,7 @@ Regla de oro: **1 mejora real, probada y segura cada día**. Cero commits vacío
 - [x] **Día 01 (2026-12-10):** Arquitectura base zero-dependency, Auth PIN + HMAC-SHA256 + rate limiter, bloqueo instantáneo de Windows, telemetría en vivo, PWA móvil táctica, CI en GitHub Actions y motor `daily-ship`.
 - [x] **Día 02 (2026-12-11):** Emparejamiento rápido por **Código QR en consola** (detecta automáticamente la IP de Tailscale sin imprimir secretos en logs).
 - [x] **Día 03 (2026-12-12):** **Portapapeles Bidireccional** (enviar texto/enlaces del celular al portapapeles del PC y leer texto seguro del PC al celular).
-- [ ] **Día 04:** **Monitor de Procesos Top & Consumo RAM/GPU** (NVIDIA RTX telemetry + alerta de RAM baja en el celular).
+- [x] **Día 04 (2026-12-13):** **Monitor de Procesos Top & Consumo RAM/GPU** (NVIDIA RTX telemetry + alerta de RAM baja en el celular).
 - [ ] **Día 05:** **Modo Pánico / Privacidad 1-Toque** (silencia audio + minimiza ventanas + bloquea Windows en una sola acción atómica).
 - [ ] **Día 06:** **WebSockets / SSE en tiempo real** para telemetría continua sin polling agresivo.
 - [ ] **Día 07:** **Refactor de Seguridad & Suite de Fuzzing de Auth** (pruebas de headers malformados, replay, expiración y rotación de token).

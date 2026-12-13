@@ -14,7 +14,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark">PC-CONTROL</span>
-        <span class="brand-tag">v0.3.0 // DAY 03</span>
+        <span class="brand-tag">v0.4.0 // DAY 04</span>
       </div>
       <div class="status-pill" id="connPill">
         <span class="dot" id="connDot"></span>
@@ -131,6 +131,43 @@
           <span id="clipFeedback" class="feedback" role="status" aria-live="polite" style="margin-top:0;"></span>
           <a id="clipUrlLink" class="clip-url hidden" href="#" target="_blank" rel="noopener noreferrer">ABRIR ENLACE ↗</a>
         </div>
+      </article>
+
+      <!-- Top Processes & RAM/GPU RTX Telemetry (Full-Width Industrial Card) -->
+      <article class="card span-wide">
+        <div class="card-head">
+          <span class="card-label">06 // PROCESOS TOP &amp; GPU RTX</span>
+          <div class="res-controls">
+            <button id="btnSortRam" class="btn btn-mini active" data-sort="memory" type="button">RAM</button>
+            <button id="btnSortCpu" class="btn btn-mini" data-sort="cpu" type="button">CPU</button>
+            <button id="btnResources" class="btn btn-mini btn-primary" data-label="ESCANEAR" type="button">ESCANEAR</button>
+          </div>
+        </div>
+
+        <div id="ramAlertBanner" class="alert-strip ok" role="status" aria-live="polite">
+          Memoria: esperando telemetría...
+        </div>
+
+        <div class="gpu-grid" id="gpuPanel">
+          <div class="stat">
+            <div class="stat-k" id="gpuName">GPU NVIDIA</div>
+            <div class="stat-v" id="gpuLoad">—</div>
+            <div class="bar-track"><div class="bar-fill" id="gpuLoadBar"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">VRAM USADA</div>
+            <div class="stat-v" id="gpuVram">—</div>
+            <div class="bar-track"><div class="bar-fill" id="gpuVramBar"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">TEMP / POTENCIA</div>
+            <div class="stat-v" id="gpuTempPower">—</div>
+          </div>
+        </div>
+
+        <ul class="list" id="procList">
+          <li class="list-item"><span>Pulsa ESCANEAR para ver procesos top</span><span>—</span></li>
+        </ul>
       </article>
     </section>
 
