@@ -14,7 +14,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark">PC-CONTROL</span>
-        <span class="brand-tag">v0.4.0 // DAY 04</span>
+        <span class="brand-tag">v0.5.0 // DAY 05</span>
       </div>
       <div class="status-pill" id="connPill">
         <span class="dot" id="connDot"></span>
@@ -48,6 +48,23 @@
         <button id="btnLock" class="btn btn-lock" data-action="lock" data-label="BLOQUEAR COMPUTADOR AHORA">
           BLOQUEAR COMPUTADOR AHORA
         </button>
+
+        <div class="panic-box">
+          <button id="btnPanic" class="btn btn-panic" data-action="panic" data-label="⚡ MODO PÁNICO PRIVACIDAD (1-TOQUE)">
+            ⚡ MODO PÁNICO PRIVACIDAD (1-TOQUE)
+          </button>
+          <div class="panic-opts">
+            <label class="panic-check">
+              <input id="optPanicClipboard" type="checkbox" checked />
+              <span>Vaciar portapapeles</span>
+            </label>
+            <label class="panic-check">
+              <input id="optPanicDisplay" type="checkbox" />
+              <span>Apagar pantalla</span>
+            </label>
+          </div>
+          <div id="panicSteps" class="panic-steps hidden" role="status" aria-live="polite"></div>
+        </div>
 
         <div class="action-row">
           <button id="btnDisplayOff" class="btn" data-action="display-off" data-label="APAGAR PANTALLA">

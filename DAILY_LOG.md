@@ -8,3 +8,4 @@ Registro verificable de entregas diarias. Cada entrada pasa pruebas automatizada
 | 02 | 2026-12-11 | `feat` | Emparejamiento por código QR en consola (ISO/IEC 18004 zero-dependency), autodetección de IP Tailscale/LAN y endpoint autenticado /api/pairing sin exponer secretos | PASS |
 | 03 | 2026-12-12 | `feat` | Portapapeles bidireccional seguro (GET/POST/DELETE /api/clipboard via stdin sin inyeccion, limite 16 KB y cero fuga en auditoria) + tarjeta tactil en la PWA movil | PASS |
 | 04 | 2026-12-13 | `feat` | Monitor de procesos top, telemetria NVIDIA RTX (carga, VRAM, temp/watts) y alerta tactil de RAM baja en /api/resources + PWA movil | PASS |
+| 05 | 2026-12-14 | `feat` | Modo Panico / Privacidad 1-Toque atomico (silencia audio, minimiza ventanas, limpia portapapeles y bloquea Windows con aislamiento de fallos) en POST /api/actions/panic + PWA movil | PASS |

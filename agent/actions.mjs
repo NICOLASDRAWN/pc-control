@@ -11,6 +11,7 @@ import {
   writeWindowsClipboard,
 } from './clipboard.mjs';
 import { collectResourcesSnapshot } from './resources.mjs';
+import { executePanicSequence, minimizeAllWindows } from './panic.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -247,5 +248,54 @@ export class SystemActions {
       ...meta,
     });
     return snapshot;
+  }
+
+  async minimizeWindows(meta = {}) {
+    if (this.dryRun || process.platform !== 'win32') {
+      this.recordAudit({ action: 'minimize_windows', status: 'ok', detail: 'simulated', ...meta });
+      return { ok: true, simulated: true, message: 'Ventanas minimizadas (simulación).' };
+    }
+    await minimizeAllWindows();
+    this.recordAudit({ action: 'minimize_windows', status: 'ok', detail: 'Shell.MinimizeAll', ...meta });
+    return { ok: true, simulated: false, message: 'Ventanas minimizadas.' };
+  }
+
+  async triggerPanicMode(options = {}, meta = {}) {
+    const result = await executePanicSequence({
+      options,
+      dryRun: this.dryRun,
+      handlers: {
+        muteAudio: async () => {
+          const r = await this.sendMediaKey('mute', { ...meta, source: 'panic' });
+          if (!r.ok) throw new Error(r.error || 'mute_failed');
+          return r.message;
+        },
+        minimizeWindows: async () => {
+          const r = await this.minimizeWindows({ ...meta, source: 'panic' });
+          return r.message;
+        },
+        clearClipboard: async () => {
+          const r = await this.clearClipboard({ ...meta, source: 'panic' });
+          return r.message;
+        },
+        lockWorkstation: async () => {
+          const r = await this.lockWorkstation({ ...meta, source: 'panic' });
+          return r.message;
+        },
+        displayOff: async () => {
+          const r = await this.displayOff({ ...meta, source: 'panic' });
+          return r.message;
+        },
+      },
+    });
+
+    const executedIds = result.steps.filter((s) => s.status === 'ok').map((s) => s.id).join(',');
+    this.recordAudit({
+      action: 'panic_privacy',
+      status: result.ok ? (result.partial ? 'partial' : 'ok') : 'error',
+      detail: `ok=[${executedIds}] duration=${result.durationMs}ms`,
+      ...meta,
+    });
+    return result;
   }
 }

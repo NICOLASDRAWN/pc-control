@@ -15,6 +15,9 @@ const el = {
   ramBar: document.getElementById('ramBar'),
   cpuValue: document.getElementById('cpuValue'),
   heroFeedback: document.getElementById('heroFeedback'),
+  optPanicClipboard: document.getElementById('optPanicClipboard'),
+  optPanicDisplay: document.getElementById('optPanicDisplay'),
+  panicSteps: document.getElementById('panicSteps'),
   windowsList: document.getElementById('windowsList'),
   auditList: document.getElementById('auditList'),
   auditCount: document.getElementById('auditCount'),
@@ -223,6 +226,35 @@ document.getElementById('btnLock').addEventListener('click', async (ev) => {
   try {
     const res = await runButtonAction(btn, () => api('/api/actions/lock', { method: 'POST' }), 'PC BLOQUEADO');
     el.heroFeedback.textContent = res.message;
+    await refreshTelemetryAndAudit();
+  } catch (err) {
+    el.heroFeedback.textContent = err.message;
+  }
+});
+
+document.getElementById('btnPanic')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  try {
+    const payload = {
+      muteAudio: true,
+      minimizeWindows: true,
+      clearClipboard: Boolean(el.optPanicClipboard?.checked),
+      displayOff: Boolean(el.optPanicDisplay?.checked),
+    };
+    const res = await runButtonAction(
+      btn,
+      () => api('/api/actions/panic', { method: 'POST', body: JSON.stringify(payload) }),
+      'PRIVACIDAD ACTIVA',
+    );
+    el.heroFeedback.textContent = res.message;
+    if (el.panicSteps && Array.isArray(res.steps)) {
+      const done = res.steps
+        .filter((s) => s.status === 'ok')
+        .map((s) => `✓ ${s.id.replace(/_/g, ' ')}`)
+        .join(' · ');
+      el.panicSteps.textContent = `${done} (${res.durationMs} ms)`;
+      el.panicSteps.classList.remove('hidden');
+    }
     await refreshTelemetryAndAudit();
   } catch (err) {
     el.heroFeedback.textContent = err.message;

@@ -111,7 +111,7 @@ export function createPcControlServer(options = {}) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'pc-control-agent',
-        version: '0.4.0',
+        version: '0.5.0',
         dryRun,
         timestamp: new Date().toISOString(),
       });
@@ -178,6 +178,17 @@ export function createPcControlServer(options = {}) {
         if (req.method === 'POST' && url.pathname === '/api/actions/lock') {
           const result = await actions.lockWorkstation({ ip: clientIp });
           return sendJson(res, 200, result);
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/actions/panic') {
+          let body = {};
+          try {
+            body = await readJsonBody(req);
+          } catch {
+            return sendJson(res, 400, { ok: false, error: 'Solicitud JSON inválida para Modo Pánico.' });
+          }
+          const result = await actions.triggerPanicMode(body, { ip: clientIp });
+          return sendJson(res, result.ok ? 200 : 500, result);
         }
 
         if (req.method === 'POST' && url.pathname === '/api/actions/display-off') {
