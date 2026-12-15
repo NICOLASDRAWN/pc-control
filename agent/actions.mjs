@@ -30,6 +30,15 @@ export class SystemActions {
     this.auditFile = auditFile;
     this.recentAudit = [];
     this.simulatedClipboard = '';
+    this.auditListeners = new Set();
+  }
+
+  onAudit(listener) {
+    if (typeof listener === 'function') {
+      this.auditListeners.add(listener);
+      return () => this.auditListeners.delete(listener);
+    }
+    return () => {};
   }
 
   recordAudit(entry) {
@@ -47,6 +56,13 @@ export class SystemActions {
         fs.appendFileSync(this.auditFile, `${JSON.stringify(record)}\n`, 'utf8');
       } catch {
         // Non-fatal: keep in-memory audit available
+      }
+    }
+    for (const listener of this.auditListeners) {
+      try {
+        listener(record);
+      } catch {
+        // Non-fatal listener failure
       }
     }
     return record;

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { AuthManager } from './auth.mjs';
 import { SystemActions } from './actions.mjs';
 import { buildPairingInfo, encodeQrMatrix, formatPairingBanner, renderQrSvg } from './pairing.mjs';
+import { evaluateMemoryAlert } from './resources.mjs';
+import { TelemetryStreamHub } from './stream.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -102,6 +104,22 @@ export function createPcControlServer(options = {}) {
 
   const auth = new AuthManager({ pin, secret });
   const actions = new SystemActions({ dryRun, auditFile });
+  const streamHub = new TelemetryStreamHub({
+    maxClients: options.maxStreamClients,
+    defaultIntervalMs: options.streamIntervalMs,
+    minIntervalMs: options.minStreamIntervalMs,
+    getSnapshot: (connectedClients) => {
+      const telemetry = actions.getTelemetry();
+      return {
+        telemetry,
+        alert: evaluateMemoryAlert(telemetry.memory),
+        audit: actions.getAuditLog(15),
+        connectedClients,
+        ts: new Date().toISOString(),
+      };
+    },
+  });
+  actions.onAudit((entry) => streamHub.broadcastAudit(entry));
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
@@ -111,7 +129,7 @@ export function createPcControlServer(options = {}) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'pc-control-agent',
-        version: '0.5.0',
+        version: '0.6.0',
         dryRun,
         timestamp: new Date().toISOString(),
       });
@@ -148,6 +166,17 @@ export function createPcControlServer(options = {}) {
       try {
         if (req.method === 'GET' && url.pathname === '/api/telemetry') {
           return sendJson(res, 200, { ok: true, telemetry: actions.getTelemetry() });
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/stream') {
+          const intervalParam = url.searchParams.get('interval');
+          const attached = streamHub.attach(req, res, {
+            intervalMs: intervalParam ? Number(intervalParam) : undefined,
+          });
+          if (!attached.ok) {
+            return sendJson(res, attached.status, { ok: false, error: attached.error });
+          }
+          return;
         }
 
         if (req.method === 'GET' && url.pathname === '/api/resources') {
@@ -237,7 +266,9 @@ export function createPcControlServer(options = {}) {
     sendJson(res, 404, { ok: false, error: 'Recurso no encontrado.' });
   });
 
-  return { server, auth, actions };
+  server.on('close', () => streamHub.closeAll());
+
+  return { server, auth, actions, streamHub };
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;

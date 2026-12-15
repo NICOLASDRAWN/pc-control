@@ -11,6 +11,7 @@ const el = {
   authFeedback: document.getElementById('authFeedback'),
   hostBadge: document.getElementById('hostBadge'),
   uptimeLabel: document.getElementById('uptimeLabel'),
+  btnStreamToggle: document.getElementById('btnStreamToggle'),
   ramValue: document.getElementById('ramValue'),
   ramBar: document.getElementById('ramBar'),
   cpuValue: document.getElementById('cpuValue'),
@@ -39,6 +40,11 @@ const el = {
 };
 
 let currentResourceSort = 'memory';
+let liveAuditEntries = [];
+let streamEnabled = true;
+let streamAbort = null;
+let streamReconnectTimer = null;
+let streamRetryDelayMs = 2000;
 
 function getToken() {
   return sessionStorage.getItem(TOKEN_KEY) || '';
@@ -172,26 +178,144 @@ async function refreshResources(sortBy = currentResourceSort) {
   return res;
 }
 
-async function refreshTelemetryAndAudit() {
-  const [telRes, audRes] = await Promise.all([
-    api('/api/telemetry'),
-    api('/api/audit'),
-  ]);
-  const t = telRes.telemetry;
+function renderTelemetry(t) {
+  if (!t) return;
   el.hostBadge.textContent = `HOST ${t.hostname.toUpperCase()}`;
   el.uptimeLabel.textContent = `UPTIME ${formatUptime(t.uptimeSeconds)}`;
   el.ramValue.textContent = `${t.memory.usedGb} / ${t.memory.totalGb} GB`;
   el.ramBar.style.width = `${Math.min(100, t.memory.usedPercent)}%`;
   el.cpuValue.textContent = `${t.cpuCores} Hilos`;
+}
 
-  const entries = audRes.entries || [];
-  el.auditCount.textContent = `${entries.length} EVENTOS`;
-  el.auditList.innerHTML = entries.length
-    ? entries.slice(0, 10).map((e) => {
+function renderAuditEntries(entries) {
+  liveAuditEntries = Array.isArray(entries) ? entries.slice(0, 20) : [];
+  el.auditCount.textContent = `${liveAuditEntries.length} EVENTOS`;
+  el.auditList.innerHTML = liveAuditEntries.length
+    ? liveAuditEntries.slice(0, 10).map((e) => {
         const time = new Date(e.ts).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         return `<li class="list-item"><span>${escapeHtml(e.action)} (${escapeHtml(e.status)})</span><span>${time}</span></li>`;
       }).join('')
     : '<li class="list-item"><span>Sin eventos recientes</span><span>—</span></li>';
+}
+
+function stopLiveStream() {
+  if (streamReconnectTimer) {
+    clearTimeout(streamReconnectTimer);
+    streamReconnectTimer = null;
+  }
+  if (streamAbort) {
+    streamAbort.abort();
+    streamAbort = null;
+  }
+}
+
+function updateStreamUi(connected, labelText = null) {
+  if (el.btnStreamToggle) {
+    el.btnStreamToggle.textContent = streamEnabled ? 'SSE ON' : 'SSE OFF';
+    el.btnStreamToggle.classList.toggle('active', streamEnabled && connected);
+  }
+  if (labelText && el.connText) {
+    el.connText.textContent = labelText;
+    el.connDot.className = connected ? 'dot online' : 'dot';
+  }
+}
+
+function handleSseEvent(eventName, rawData) {
+  let payload;
+  try {
+    payload = JSON.parse(rawData);
+  } catch {
+    return;
+  }
+  if (eventName === 'snapshot') {
+    if (payload.telemetry) renderTelemetry(payload.telemetry);
+    if (payload.alert && el.ramAlertBanner) {
+      el.ramAlertBanner.textContent = payload.alert.message;
+      el.ramAlertBanner.className = `alert-strip ${payload.alert.level || 'ok'}`;
+    }
+    if (Array.isArray(payload.audit)) renderAuditEntries(payload.audit);
+  } else if (eventName === 'telemetry') {
+    if (payload.telemetry) renderTelemetry(payload.telemetry);
+    if (payload.alert && el.ramAlertBanner) {
+      el.ramAlertBanner.textContent = payload.alert.message;
+      el.ramAlertBanner.className = `alert-strip ${payload.alert.level || 'ok'}`;
+    }
+  } else if (eventName === 'audit' && payload.entry) {
+    renderAuditEntries([payload.entry, ...liveAuditEntries]);
+  }
+}
+
+async function startLiveStream() {
+  stopLiveStream();
+  const token = getToken();
+  if (!streamEnabled || !token) {
+    updateStreamUi(false, streamEnabled ? null : 'SSE PAUSADO');
+    return;
+  }
+
+  const controller = new AbortController();
+  streamAbort = controller;
+
+  try {
+    const res = await fetch('/api/stream?interval=3000', {
+      headers: { 'X-PCControl-Token': token, Accept: 'text/event-stream' },
+      signal: controller.signal,
+    });
+
+    if (res.status === 401) {
+      setToken('');
+      stopLiveStream();
+      showAuth('Sesión expirada. Ingresa tu PIN nuevamente.', true);
+      return;
+    }
+    if (!res.ok || !res.body) {
+      throw new Error(`SSE HTTP ${res.status}`);
+    }
+
+    streamRetryDelayMs = 2000;
+    updateStreamUi(true, 'SSE EN VIVO');
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() || '';
+      for (const block of blocks) {
+        let evName = 'message';
+        const dataLines = [];
+        for (const line of block.split(/\r?\n/)) {
+          if (line.startsWith('event:')) evName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
+        }
+        if (dataLines.length > 0) {
+          handleSseEvent(evName, dataLines.join('\n'));
+        }
+      }
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+  }
+
+  if (streamEnabled && getToken()) {
+    updateStreamUi(false, 'RECONECTANDO...');
+    const wait = streamRetryDelayMs;
+    streamRetryDelayMs = Math.min(8000, streamRetryDelayMs * 2);
+    streamReconnectTimer = setTimeout(() => void startLiveStream(), wait);
+  }
+}
+
+async function refreshTelemetryAndAudit() {
+  const [telRes, audRes] = await Promise.all([
+    api('/api/telemetry'),
+    api('/api/audit'),
+  ]);
+  renderTelemetry(telRes.telemetry);
+  renderAuditEntries(audRes.entries || []);
 }
 
 function escapeHtml(str) {
@@ -215,6 +339,7 @@ el.loginForm.addEventListener('submit', async (ev) => {
     }, 'ACCESO OK');
     showDeck();
     await Promise.all([refreshTelemetryAndAudit(), refreshResources().catch(() => {})]);
+    void startLiveStream();
   } catch (err) {
     el.authFeedback.textContent = err.message;
     el.authFeedback.className = 'feedback error';
@@ -313,8 +438,19 @@ document.getElementById('btnWindows').addEventListener('click', async (ev) => {
 });
 
 el.logoutBtn.addEventListener('click', () => {
+  stopLiveStream();
   setToken('');
   showAuth('Sesión cerrada.');
+});
+
+el.btnStreamToggle?.addEventListener('click', () => {
+  streamEnabled = !streamEnabled;
+  if (streamEnabled) {
+    void startLiveStream();
+  } else {
+    stopLiveStream();
+    updateStreamUi(false, 'ONLINE // MANUAL');
+  }
 });
 
 // Bidirectional Clipboard handlers
@@ -429,6 +565,7 @@ if (getToken()) {
   try {
     showDeck();
     await Promise.all([refreshTelemetryAndAudit(), refreshResources().catch(() => {})]);
+    void startLiveStream();
   } catch {
     showAuth();
   }
