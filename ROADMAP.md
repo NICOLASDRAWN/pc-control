@@ -9,7 +9,7 @@ Regla de oro: **1 mejora real, probada y segura cada día**. Cero commits vacío
 - [x] **Día 04 (2026-12-13):** **Monitor de Procesos Top & Consumo RAM/GPU** (NVIDIA RTX telemetry + alerta de RAM baja en el celular).
 - [x] **Día 05 (2026-12-14):** **Modo Pánico / Privacidad 1-Toque** (silencia audio + minimiza ventanas + bloquea Windows en una sola acción atómica).
 - [x] **Día 06 (2026-12-15):** **WebSockets / SSE en tiempo real** para telemetría continua sin polling agresivo.
-- [ ] **Día 07:** **Refactor de Seguridad & Suite de Fuzzing de Auth** (pruebas de headers malformados, replay, expiración y rotación de token).
+- [x] **Día 07 (2026-12-16):** **Refactor de Seguridad & Suite de Fuzzing de Auth** (pruebas de headers malformados, replay, expiración y rotación de token).
 
 ## Semana 2 — Productividad Remota & Automatización
 - [ ] **Día 08:** **Lanzador Seguro por Lista Blanca** (abrir apps pre-aprobadas como Chrome, VS Code o Spotify desde el teléfono; cero ejecución arbitraria).

@@ -36,6 +36,7 @@ const el = {
   procList: document.getElementById('procList'),
   btnSortRam: document.getElementById('btnSortRam'),
   btnSortCpu: document.getElementById('btnSortCpu'),
+  rotateBtn: document.getElementById('rotateBtn'),
   logoutBtn: document.getElementById('logoutBtn'),
 };
 
@@ -117,6 +118,7 @@ function formatUptime(sec) {
 
 function showAuth(message = '', isError = false) {
   el.deckView.classList.add('hidden');
+  el.rotateBtn?.classList.add('hidden');
   el.logoutBtn.classList.add('hidden');
   el.authView.classList.remove('hidden');
   el.authFeedback.textContent = message;
@@ -127,6 +129,7 @@ function showAuth(message = '', isError = false) {
 function showDeck() {
   el.authView.classList.add('hidden');
   el.deckView.classList.remove('hidden');
+  el.rotateBtn?.classList.remove('hidden');
   el.logoutBtn.classList.remove('hidden');
 }
 
@@ -437,10 +440,28 @@ document.getElementById('btnWindows').addEventListener('click', async (ev) => {
   }
 });
 
-el.logoutBtn.addEventListener('click', () => {
+el.rotateBtn?.addEventListener('click', async () => {
+  try {
+    const res = await api('/api/auth/rotate', { method: 'POST' });
+    if (res.token) {
+      setToken(res.token);
+      el.heroFeedback.textContent = 'Token de sesión rotado (token anterior revocado).';
+      if (streamEnabled) void startLiveStream();
+    }
+  } catch (err) {
+    el.heroFeedback.textContent = err.message;
+  }
+});
+
+el.logoutBtn.addEventListener('click', async () => {
   stopLiveStream();
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // Best-effort server-side revocation before clearing local session
+  }
   setToken('');
-  showAuth('Sesión cerrada.');
+  showAuth('Sesión revocada y cerrada.');
 });
 
 el.btnStreamToggle?.addEventListener('click', () => {

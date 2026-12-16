@@ -79,6 +79,9 @@ function sendJson(res, status, data, extraHeaders = {}) {
   res.end(payload);
 }
 
+const STATIC_CSP =
+  "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+
 function serveStatic(reqPath, res) {
   const safePath = reqPath === '/' ? '/index.html' : reqPath;
   const resolved = path.resolve(WEB_DIR, `.${safePath}`);
@@ -86,14 +89,24 @@ function serveStatic(reqPath, res) {
     return false;
   }
   const ext = path.extname(resolved);
-  res.writeHead(200, {
+  const headers = {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
-  });
+  };
+  if (ext === '.html') {
+    headers['Content-Security-Policy'] = STATIC_CSP;
+  }
+  res.writeHead(200, headers);
   fs.createReadStream(resolved).pipe(res);
   return true;
+}
+
+function extractTokenHeader(req) {
+  const raw = req.headers['x-pccontrol-token'];
+  if (typeof raw !== 'string') return '';
+  return raw;
 }
 
 export function createPcControlServer(options = {}) {
@@ -102,7 +115,12 @@ export function createPcControlServer(options = {}) {
   const dryRun = options.dryRun ?? (process.env.PC_CONTROL_DRY_RUN === '1');
   const auditFile = options.auditFile ?? path.join(ROOT_DIR, 'logs', 'audit.jsonl');
 
-  const auth = new AuthManager({ pin, secret });
+  const auth = new AuthManager({
+    pin,
+    secret,
+    ttlMs: options.ttlMs,
+    nowFn: options.nowFn,
+  });
   const actions = new SystemActions({ dryRun, auditFile });
   const streamHub = new TelemetryStreamHub({
     maxClients: options.maxStreamClients,
@@ -129,7 +147,7 @@ export function createPcControlServer(options = {}) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'pc-control-agent',
-        version: '0.6.0',
+        version: '0.7.0',
         dryRun,
         timestamp: new Date().toISOString(),
       });
@@ -153,7 +171,7 @@ export function createPcControlServer(options = {}) {
     }
 
     if (url.pathname.startsWith('/api/')) {
-      const token = req.headers['x-pccontrol-token'];
+      const token = extractTokenHeader(req);
       const verification = auth.verifyToken(token);
       if (!verification.valid) {
         return sendJson(res, 401, {
@@ -164,6 +182,18 @@ export function createPcControlServer(options = {}) {
       }
 
       try {
+        if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
+          const revoked = auth.revokeToken(token);
+          actions.recordAudit({ action: 'auth_logout', status: revoked.ok ? 'ok' : 'denied', ip: clientIp });
+          return sendJson(res, 200, { ok: true, message: 'Sesión revocada en el servidor.' });
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/auth/rotate') {
+          const rotated = auth.rotateToken(token, { ip: clientIp });
+          actions.recordAudit({ action: 'auth_rotate', status: rotated.ok ? 'ok' : 'denied', ip: clientIp });
+          return sendJson(res, rotated.status, rotated);
+        }
+
         if (req.method === 'GET' && url.pathname === '/api/telemetry') {
           return sendJson(res, 200, { ok: true, telemetry: actions.getTelemetry() });
         }
