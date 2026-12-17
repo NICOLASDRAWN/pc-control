@@ -12,7 +12,7 @@ Regla de oro: **1 mejora real, probada y segura cada día**. Cero commits vacío
 - [x] **Día 07 (2026-12-16):** **Refactor de Seguridad & Suite de Fuzzing de Auth** (pruebas de headers malformados, replay, expiración y rotación de token).
 
 ## Semana 2 — Productividad Remota & Automatización
-- [ ] **Día 08:** **Lanzador Seguro por Lista Blanca** (abrir apps pre-aprobadas como Chrome, VS Code o Spotify desde el teléfono; cero ejecución arbitraria).
+- [x] **Día 08 (2026-12-17):** **Lanzador Seguro por Lista Blanca** (abrir apps pre-aprobadas como Chrome, VS Code o Spotify desde el teléfono; cero ejecución arbitraria).
 - [ ] **Día 09:** **Temporizador de Bloqueo / Suspensión Programada** (ej. "bloquear en 15 minutos").
 - [ ] **Día 10:** **Vista Previa de Pantalla Difuminada** (captura bajo demanda con blur opcional y expiración inmediata en RAM).
 - [ ] **Día 11:** **Notificaciones Push de Inicio de Sesión / Desbloqueo** (aviso cuando alguien desbloquea tu PC mientras estás lejos).

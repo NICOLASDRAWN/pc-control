@@ -36,6 +36,9 @@ const el = {
   procList: document.getElementById('procList'),
   btnSortRam: document.getElementById('btnSortRam'),
   btnSortCpu: document.getElementById('btnSortCpu'),
+  launcherGrid: document.getElementById('launcherGrid'),
+  launcherCount: document.getElementById('launcherCount'),
+  launcherFeedback: document.getElementById('launcherFeedback'),
   rotateBtn: document.getElementById('rotateBtn'),
   logoutBtn: document.getElementById('logoutBtn'),
 };
@@ -142,6 +145,45 @@ async function checkHealth() {
     el.connDot.className = 'dot error';
     el.connText.textContent = 'SIN CONEXIÓN';
   }
+}
+
+async function loadLauncherApps() {
+  if (!el.launcherGrid) return;
+  const res = await api('/api/launcher');
+  const apps = res.apps || [];
+  if (el.launcherCount) {
+    const avail = apps.filter((a) => a.available).length;
+    el.launcherCount.textContent = `${avail}/${apps.length} DISPONIBLES`;
+  }
+  el.launcherGrid.innerHTML = apps
+    .map(
+      (a) =>
+        `<button type="button" class="btn btn-app" data-app-id="${escapeHtml(a.id)}" data-available="${a.available ? 'true' : 'false'}" data-label="${escapeHtml(a.label)}" ${a.available ? '' : 'disabled'}>` +
+        `<span class="app-cat">${escapeHtml(a.category)}</span>` +
+        `<span>${escapeHtml(a.label)}</span>` +
+        `</button>`,
+    )
+    .join('');
+
+  el.launcherGrid.querySelectorAll('[data-app-id]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (btn.dataset.available !== 'true') return;
+      const appId = btn.dataset.appId;
+      el.launcherFeedback.textContent = '';
+      try {
+        const out = await runButtonAction(
+          btn,
+          () => api('/api/launcher', { method: 'POST', body: JSON.stringify({ appId }) }),
+          'ABIERTA',
+        );
+        el.launcherFeedback.textContent = out.message;
+        el.launcherFeedback.className = 'feedback ok';
+      } catch (err) {
+        el.launcherFeedback.textContent = err.message;
+        el.launcherFeedback.className = 'feedback error';
+      }
+    });
+  });
 }
 
 async function refreshResources(sortBy = currentResourceSort) {
@@ -341,7 +383,11 @@ el.loginForm.addEventListener('submit', async (ev) => {
       el.pinInput.value = '';
     }, 'ACCESO OK');
     showDeck();
-    await Promise.all([refreshTelemetryAndAudit(), refreshResources().catch(() => {})]);
+    await Promise.all([
+      refreshTelemetryAndAudit(),
+      refreshResources().catch(() => {}),
+      loadLauncherApps().catch(() => {}),
+    ]);
     void startLiveStream();
   } catch (err) {
     el.authFeedback.textContent = err.message;
@@ -585,7 +631,11 @@ await checkHealth();
 if (getToken()) {
   try {
     showDeck();
-    await Promise.all([refreshTelemetryAndAudit(), refreshResources().catch(() => {})]);
+    await Promise.all([
+      refreshTelemetryAndAudit(),
+      refreshResources().catch(() => {}),
+      loadLauncherApps().catch(() => {}),
+    ]);
     void startLiveStream();
   } catch {
     showAuth();

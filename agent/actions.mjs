@@ -12,6 +12,7 @@ import {
 } from './clipboard.mjs';
 import { collectResourcesSnapshot } from './resources.mjs';
 import { executePanicSequence, minimizeAllWindows } from './panic.mjs';
+import { launchAllowedApp, listAllowedApps } from './launcher.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -310,6 +311,22 @@ export class SystemActions {
       action: 'panic_privacy',
       status: result.ok ? (result.partial ? 'partial' : 'ok') : 'error',
       detail: `ok=[${executedIds}] duration=${result.durationMs}ms`,
+      ...meta,
+    });
+    return result;
+  }
+
+  getLauncherCatalog() {
+    return listAllowedApps({ dryRun: this.dryRun });
+  }
+
+  launchApp(appId, meta = {}) {
+    const result = launchAllowedApp(appId, { dryRun: this.dryRun });
+    const safeTag = typeof appId === 'string' ? appId.replace(/[^a-z0-9_-]/gi, '').slice(0, 24) : 'invalid';
+    this.recordAudit({
+      action: `launcher:${safeTag || 'invalid'}`,
+      status: result.ok ? 'ok' : 'denied',
+      detail: result.ok ? (result.simulated ? 'simulated' : 'launched') : result.error,
       ...meta,
     });
     return result;

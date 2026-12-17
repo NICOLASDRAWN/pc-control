@@ -11,3 +11,4 @@ Registro verificable de entregas diarias. Cada entrada pasa pruebas automatizada
 | 05 | 2026-12-14 | `feat` | Modo Panico / Privacidad 1-Toque atomico (silencia audio, minimiza ventanas, limpia portapapeles y bloquea Windows con aislamiento de fallos) en POST /api/actions/panic + PWA movil | PASS |
 | 06 | 2026-12-15 | `feat` | Streaming SSE en tiempo real (GET /api/stream con auth por header HMAC, push instantaneo de auditoria, limite de conexiones y reconexion con backoff en la PWA) | PASS |
 | 07 | 2026-12-16 | `feat` | Refactor de seguridad Auth (rotacion /api/auth/rotate, revocacion anti-replay /api/auth/logout, CSP estricto, limites de headers/buckets) + suite de fuzzing de Auth | PASS |
+| 08 | 2026-12-17 | `feat` | Lanzador seguro de aplicaciones por lista blanca (GET/POST /api/launcher, spawn detached shell=false sin argumentos arbitrarios ni fuga de rutas) + grilla tactil en PWA | PASS |

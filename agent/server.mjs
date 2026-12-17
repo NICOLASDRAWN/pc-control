@@ -147,7 +147,7 @@ export function createPcControlServer(options = {}) {
       return sendJson(res, 200, {
         status: 'ok',
         service: 'pc-control-agent',
-        version: '0.7.0',
+        version: '0.8.0',
         dryRun,
         timestamp: new Date().toISOString(),
       });
@@ -280,6 +280,21 @@ export function createPcControlServer(options = {}) {
         if (req.method === 'DELETE' && url.pathname === '/api/clipboard') {
           const result = await actions.clearClipboard({ ip: clientIp });
           return sendJson(res, 200, result);
+        }
+
+        if (req.method === 'GET' && url.pathname === '/api/launcher') {
+          return sendJson(res, 200, { ok: true, apps: actions.getLauncherCatalog() });
+        }
+
+        if (req.method === 'POST' && url.pathname === '/api/launcher') {
+          let body = {};
+          try {
+            body = await readJsonBody(req, 4 * 1024);
+          } catch {
+            return sendJson(res, 400, { ok: false, error: 'Solicitud JSON inválida.' });
+          }
+          const result = actions.launchApp(body.appId, { ip: clientIp });
+          return sendJson(res, result.status || (result.ok ? 200 : 400), result);
         }
 
         return sendJson(res, 404, { ok: false, error: 'Endpoint no encontrado.' });
